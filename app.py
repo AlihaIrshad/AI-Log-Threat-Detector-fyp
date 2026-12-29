@@ -7,11 +7,25 @@ st.set_page_config(page_title="AI Cyber Threat Detector", layout="wide")
 st.title("🛡️ AI-Driven Log Analysis & Threat Detection System")
 st.markdown("Real-time server log monitoring using **Isolation Forest (Machine Learning)**.")
 
-# 1. Server logs load karna
-try:
-    df = pd.read_csv("server_logs.csv")
-except FileNotFoundError:
-    st.error("Pehle 'generator.py' chala kar server_logs.csv file banayein!")
+# 1. File Uploader Button (Naya Feature)
+st.sidebar.header("📂 Upload Custom Logs")
+uploaded_file = st.sidebar.file_uploader("Upload any Server Log CSV file", type=["csv"])
+
+if uploaded_file is not None:
+    df = pd.read_csv(uploaded_file)
+    st.sidebar.success("Custom log file uploaded successfully!")
+else:
+    try:
+        df = pd.read_csv("server_logs.csv")
+        st.sidebar.info("Showing default simulated logs (server_logs.csv).")
+    except FileNotFoundError:
+        st.error("Pehle 'generator.py' chala kar server_logs.csv banayein ya sidebar se koi CSV upload karein!")
+        st.stop()
+
+# Zaroori columns check karna
+required_cols = ["Status_Code", "Failed_Attempts"]
+if not all(col in df.columns for col in required_cols):
+    st.error(f"Uploaded CSV file mein yeh columns hona zaroori hain: {required_cols}")
     st.stop()
 
 # 2. AI Model lagana
@@ -41,6 +55,6 @@ st.bar_chart(chart_data.set_index("Traffic Type"))
 # 5. Suspicious IP Addresses ki Table
 st.subheader("🚨 Detected Cyber Attacks (High-Risk IPs)")
 if len(threats) > 0:
-    st.dataframe(threats[["Timestamp", "IP_Address", "Method", "Status_Code", "Failed_Attempts"]], use_container_width=True)
+    st.dataframe(threats, use_container_width=True)
 else:
     st.success("Koi khatarnak attack nahi mila!")
